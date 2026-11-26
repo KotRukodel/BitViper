@@ -16,13 +16,13 @@ BitViper uses asynchronous queues and sliding windows to handle market data and 
 
 ```mermaid
 graph LR
-    A["Bitget Public WS"] -->|"Market Ticks"| B("public_queue")
-    C["Bitget Private WS"] -->|"Account & Pos Updates"| D("private_queue")
-    B --> E["Strategy Engine<br/>strategies.py + TradingView TA"]
-    D --> F["Risk & Position Manager<br/>money_management.py + trades.py"]
-    E -->|"Trade Signal"| F
-    F -->|"HMAC-SHA256 Signed Orders"| G["Bitget REST API"]
-    F -->|"Execution Alerts"| H["Telegram Bot<br/>telegram_bot.py"]
+    A[Bitget Public WS] -->|Market Ticks| B(public_queue)
+    C[Bitget Private WS] -->|Account & Pos Updates| D(private_queue)
+    B --> E[Strategy Engine - TradingView TA]
+    D --> F[Risk & Position Manager]
+    E -->|Trade Signal| F
+    F -->|HMAC-SHA256 Orders| G[Bitget REST API]
+    F -->|Execution Alerts| H[Telegram Bot]
 ```
 
 ## 📂 Project Structure
