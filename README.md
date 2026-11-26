@@ -12,10 +12,6 @@ An event-driven cryptocurrency trading bot for **Bitget Futures** built with Pyt
 
 ## 🏗 System Architecture
 
-BitViper uses asynchronous queues and sliding windows to handle market data and execution without blocking I/O:
-
-## 🏗 System Architecture
-
 BitViper uses asynchronous queues (`asyncio.Queue`) and sliding windows (`collections.deque`) to decouple market data ingestion from risk evaluation and order execution:
 
 ```text
