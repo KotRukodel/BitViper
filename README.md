@@ -1,98 +1,86 @@
-# Bitget Trading Bot
+# BitViper — Asynchronous Algorithmic Trading Engine (Bitget Futures)
 
-An automated cryptocurrency trading bot for Bitget exchange that implements custom trading strategies using TradingView technical analysis, based on convenient and flexible risk management and position management, and real-time websocket data. 
+An event-driven cryptocurrency trading bot for **Bitget Futures** built with Python (`asyncio`, `websockets`, `requests`, and `tradingview-ta`).
 
-## Features
+## 🚀 Key Features
 
-- Real-time market data processing via Bitget WebSocket API
-- Custom trading strategies based on TradingView Technical Analysis
-- Automated position management with stop-loss and take-profit
-- Risk management with configurable trade sizing
-- Support for both crossed and isolated margin modes
-- Flexible leverage settings
-- Position mode selection (one-way/hedge)
+* **Multi-Stream Architecture:** Asynchronous handling of public/private WebSockets and REST endpoints.
+* **Automated Risk Management (`money_management.py`):** Position sizing based on equity and risk tolerance (`TRADE_RISK`, `RR`).
+* **Order & Lifecycle Management (`trades.py`):** Automated Stop-Loss and Take-Profit tracking.
+* **Telegram Alerts (`telegram_bot.py`):** Instant notifications for trades and system updates.
+* **Modular Strategies (`strategies.py`):** Pluggable logic for technical analysis.
 
-## Prerequisites
+## 🏗 System Architecture
 
-- Python 3.7+
-- Bitget API credentials
-- TradingView Technical Analysis library
+BitViper uses asynchronous queues and sliding windows to handle market data and execution without blocking I/O:
 
-## Installation
-
-No need any special installation.
-
-## Configuration
-
-Configure file config.py with your API credentials and trading parameters in main.py:
-
-```python
-# General Settings
-PRODUCTTYPE = "SUSDT-FUTURES"    # Account type
-MARGINCOIN = "SUSDT"            # Margin currency
-VOLUME = 1000000                # Min trading volume threshold
-LEVERAGE = 10                   # Default leverage (10x-125x)
-
-# Risk Management
-TRADE_RISK = 0.03              # Risk per trade (3%)
-RR = 1.5                       # Risk/Reward ratio
-
-# Trading Intervals
-GRANULARITY = '5m'             # Candle interval
-LIMIT = '4'                    # Number of candles to analyze
+```mermaid
+graph LR
+    A[Bitget Public WS] -->|Market Ticks| B(public_queue)
+    C[Bitget Private WS] -->|Account / Pos Updates| D(private_queue)
+    B --> E[Strategy Engine<br/>strategies.py / TradingView TA]
+    D --> F[Risk & Position Manager<br/>money_management.py / trades.py]
+    E -->|Trade Signal| F
+    F -->|HMAC-SHA256 Signed Orders| G[Bitget REST API]
+    F -->|Execution Alerts| H[Telegram Bot<br/>telegram_bot.py]
 ```
 
-## WebSocket Integration
+## 📂 Project Structure
 
-The bot uses three main WebSocket connections:
+* **`main.py`** — Application entry point and `asyncio` loop initializer.
+* **`websocket.py`** — Public and private Bitget WebSocket stream manager.
+* **`strategies.py` & `analysis.py`** — Technical analysis module (TradingView TA).
+* **`money_management.py`** — Dynamic position sizing and risk engine.
+* **`trades.py` & `trade_parameters.py`** — Order lifecycle and SL/TP management.
+* **`account.py` & `request_functions.py`** — HMAC-SHA256 authenticated REST API client.
+* **`telegram_bot.py`** — Real-time notification and alert service.
+* **`config.py`** — Configuration file for API keys and trading parameters.
 
-1. Private data stream for account/position updates:
-```python
-await websocket_private_data(PRODUCTTYPE, private_queue, pos_check_queue)
-```
+## ⚙️ Configuration
 
-2. Public market data stream:
-```python
-await websocket_public_data(PRODUCTTYPE, subscr_queue, public_queue, pos_check_queue)
-```
+1. **Clone the repository:**
+   ```bash
+   git clone https://github.com.git
+   cd BitViper
+   ```
+2. **Configure `config.py`** with your Bitget API credentials and Telegram bot settings.
+    ```python
+    API_KEY = 'your_api_key'
+    API_SECRET = 'your_api_secret'
+    PASSPHRASE = 'your_passphrase_for_api_key'
+    
+    TELEGRAM_BOT_TOKEN = 'your_telegram_bot_token'
+    TELEGRAM_CHANEL = 'id_of_your_telegram_channel_to_receive_messages_from_bot'
+    
+    PRODUCTTYPE = "SUSDT-FUTURES"
+    MARGINCOIN = "SUSDT"
+    VOLUME = 1000000
+    LEVERAGE = 10
+    
+    TRADE_RISK = 0.03
+    RR = 1.5
+    
+    GRANULARITY = '5m'
+    LIMIT = '4'
+    ```
 
-3. Subscription management:
-```python
-await manage_websocket_public_subscriptions(subscr_queue, pos_check_queue)
-```
+## 🚀 Quick Start & Deployment
 
-## Trading Strategy Implementation
+1. **Run via Docker (Recommended):**
+   ```bash
+   docker build -t bitviper .
+   docker run -d --name bitviper-bot --restart unless-stopped \
+     -v \$(pwd)/config.py:/app/config.py:ro \
+     bitviper
+   ```
+   *(Note: `config.py` is excluded via `.dockerignore` and mounted securely at runtime in read-only mode).*
+2. **Run Locally:**
+   ```bash
+    python -m venv venv
+    source venv/bin/activate  # On Windows: venv\Scripts\activate
+    pip install -r requirements.txt
+    python main.py
+   ```
 
-Use current startegies or add custom ones in the `strategies.py` file:
-
-```python
-async def tradingviewTA_candleSpike(exchange, interval, product_type, granularity, limit, volume, symb_def):
-    # Implement your trading logic here
-    return SYMBOL, RESULT_PREDICT
-```
-
-## Position Management
-
-The bot includes comprehensive position management:
-
-- Automatic stop-loss and take-profit calculation
-- Position sizing based on account risk parameters
-- Real-time position monitoring and updates
-- Automatic position closure based on defined criteria
-
-## Usage
-
-1. Set up your configuration parameters in config.py
-2. Run the bot:
-
-```bash
-python main.py
-```
-
-## Risk Warning
-
-This software is for educational purposes only. Cryptocurrency trading carries significant risk. Always test with small amounts first and never trade more than you can afford to lose.
-
-## License
-
-MIT
+## ⚠️ Risk Disclaimer
+Algorithmic trading carries substantial financial risk. Always test strategies thoroughly in a demo/sandbox environment (`SUSDT-FUTURES`) before deploying real capital.
