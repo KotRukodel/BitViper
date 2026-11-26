@@ -14,16 +14,31 @@ An event-driven cryptocurrency trading bot for **Bitget Futures** built with Pyt
 
 BitViper uses asynchronous queues and sliding windows to handle market data and execution without blocking I/O:
 
-```mermaid
-graph LR
-    A[Bitget Public WS] -->|Market Ticks| B(public_queue)
-    C[Bitget Private WS] -->|Account & Pos Updates| D(private_queue)
-    B --> E[Strategy Engine - TradingView TA]
-    D --> F[Risk & Position Manager]
-    E -->|Trade Signal| F
-    F -->|HMAC-SHA256 Orders| G[Bitget REST API]
-    F -->|Execution Alerts| H[Telegram Bot]
+## 🏗 System Architecture
+
+BitViper uses asynchronous queues (`asyncio.Queue`) and sliding windows (`collections.deque`) to decouple market data ingestion from risk evaluation and order execution:
+
+```text
++-------------------+     Market Ticks      +----------------+
+
+| Bitget Public WS  | --------------------> |  public_queue  | --+
++-------------------+                       +----------------+   |
+                                                                 v
++-------------------+   Account / Pos Data  +----------------+   +-------------------------------+
+
+| Bitget Private WS | --------------------> | private_queue  | ->| Strategy & Risk Engine        |
++-------------------+                       +----------------+   | (strategies + money_mgmt)     |
+                                                                 +-------------------------------+
+
+                                                                         |               |
+                                                HMAC-SHA256 Signed Orders|               | Execution Alerts
+                                                                         v               v
+                                                                 +---------------+ +---------------+
+
+                                                                 | Bitget REST   | | Telegram Bot  |
+                                                                 +---------------+ +---------------+
 ```
+
 
 ## 📂 Project Structure
 
